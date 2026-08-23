@@ -66,8 +66,17 @@ export const RegisterPage: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl space-y-5">
           {errorMessage && (
             <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMessage}</span>
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+              <div className="flex-1">
+                <span>{errorMessage}</span>
+                {(errorMessage.toLowerCase().includes('already exists') || errorMessage.toLowerCase().includes('already in use')) && (
+                  <div className="mt-1 font-bold">
+                    <Link to="/login" className="text-cyan-600 dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
+                      Already registered? Click here to Sign In &rarr;
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

@@ -48,6 +48,9 @@ public class PredictionService {
     @Autowired
     private AuditLogService auditLogService;
 
+    @Autowired(required = false)
+    private com.medipredx.repository.mongo.MongoPredictionRepository mongoPredictionRepository;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional
@@ -99,6 +102,27 @@ public class PredictionService {
                 savedPrediction.addInput(input);
                 predictionInputRepository.save(input);
             }
+        }
+
+        // Sync assessment to MongoDB
+        if (mongoPredictionRepository != null) {
+            try {
+                com.medipredx.entity.mongo.PredictionDocument mongoDoc = new com.medipredx.entity.mongo.PredictionDocument();
+                mongoDoc.setUserEmail(user.getEmail());
+                mongoDoc.setUserName(user.getFullName());
+                mongoDoc.setDiseaseCode(disease.getCode());
+                mongoDoc.setDiseaseName(disease.getName());
+                mongoDoc.setPredictionResult(mlResult.getPredictionResult());
+                mongoDoc.setRiskLevel(mlResult.getRiskLevel());
+                mongoDoc.setRiskScore(mlResult.getRiskScore());
+                mongoDoc.setProbability(mlResult.getProbability());
+                mongoDoc.setModelName(mlResult.getModelName() != null ? mlResult.getModelName() : disease.getModelName());
+                mongoDoc.setModelVersion(mlResult.getModelVersion() != null ? mlResult.getModelVersion() : disease.getModelVersion());
+                mongoDoc.setInputFeatures(features);
+                mongoDoc.setExplanationJson(prediction.getExplanationJson());
+                mongoDoc.setCreatedAt(savedPrediction.getCreatedAt());
+                mongoPredictionRepository.save(mongoDoc);
+            } catch (Exception ignored) {}
         }
 
         auditLogService.log(user.getId(), user.getEmail(), "ASSESSMENT_RUN", 

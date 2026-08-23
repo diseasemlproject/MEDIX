@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -56,19 +57,23 @@ public class AuthService {
     @Autowired(required = false)
     private com.medipredx.repository.mongo.MongoUserRepository mongoUserRepository;
 
+    @Autowired(required = false)
+    private com.medipredx.repository.mongo.MongoAuditLogRepository mongoAuditLogRepository;
+
     @Value("${medipredx.jwt.refresh-expiration-ms:604800000}")
     private Long refreshTokenDurationMs;
 
     @Transactional
     public AuthResponse register(RegisterRequest req, String ip) {
-        if (userRepository.existsByEmail(req.getEmail())) {
-            auditLogService.log(null, req.getEmail(), "USER_REGISTER", "Registration failed: Email already registered", ip, "FAILED");
-            throw new BadRequestException("Email address is already in use.");
+        String cleanEmail = req.getEmail().toLowerCase().trim();
+        if (userRepository.existsByEmail(cleanEmail) || (mongoUserRepository != null && mongoUserRepository.existsByEmail(cleanEmail))) {
+            auditLogService.log(null, cleanEmail, "USER_REGISTER", "Registration failed: Email already registered", ip, "FAILED");
+            throw new BadRequestException("An account with this email address already exists. Please sign in or use a different email.");
         }
 
         User user = new User();
-        user.setFullName(req.getFullName());
-        user.setEmail(req.getEmail().toLowerCase().trim());
+        user.setFullName(req.getFullName().trim());
+        user.setEmail(cleanEmail);
         user.setPassword(passwordEncoder.encode(req.getPassword()));
         user.setDateOfBirth(req.getDateOfBirth());
         user.setGender(req.getGender());
@@ -80,7 +85,7 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        // Sync user credentials to MongoDB
+        // Sync user credentials & profile to MongoDB
         if (mongoUserRepository != null) {
             try {
                 com.medipredx.entity.mongo.UserDocument doc = new com.medipredx.entity.mongo.UserDocument(
@@ -91,7 +96,16 @@ public class AuthService {
                         savedUser.getGender(),
                         savedUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet())
                 );
+                doc.setLastLoginAt(LocalDateTime.now());
                 mongoUserRepository.save(doc);
+            } catch (Exception ignored) {}
+        }
+
+        if (mongoAuditLogRepository != null) {
+            try {
+                mongoAuditLogRepository.save(new com.medipredx.entity.mongo.AuditLogDocument(
+                        savedUser.getEmail(), "USER_REGISTER", "New user registered account", ip, "SUCCESS"
+                ));
             } catch (Exception ignored) {}
         }
 
@@ -115,16 +129,36 @@ public class AuthService {
 
     @Transactional
     public AuthResponse login(LoginRequest req, String ip) {
+        String cleanEmail = req.getEmail().toLowerCase().trim();
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(req.getEmail().toLowerCase().trim(), req.getPassword())
+                new UsernamePasswordAuthenticationToken(cleanEmail, req.getPassword())
         );
 
-        User user = userRepository.findByEmail(req.getEmail().toLowerCase().trim())
+        User user = userRepository.findByEmail(cleanEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (!user.isActive()) {
             auditLogService.log(user.getId(), user.getEmail(), "USER_LOGIN", "Account is deactivated", ip, "FAILED");
             throw new BadRequestException("This account has been deactivated. Please contact support.");
+        }
+
+        // Track and sync login activity in MongoDB
+        if (mongoUserRepository != null) {
+            try {
+                mongoUserRepository.findByEmail(user.getEmail()).ifPresent(doc -> {
+                    doc.setLastLoginAt(LocalDateTime.now());
+                    doc.setUpdatedAt(LocalDateTime.now());
+                    mongoUserRepository.save(doc);
+                });
+            } catch (Exception ignored) {}
+        }
+
+        if (mongoAuditLogRepository != null) {
+            try {
+                mongoAuditLogRepository.save(new com.medipredx.entity.mongo.AuditLogDocument(
+                        user.getEmail(), "USER_LOGIN", "User logged in to dashboard", ip, "SUCCESS"
+                ));
+            } catch (Exception ignored) {}
         }
 
         String jwt = tokenProvider.generateToken(authentication);
