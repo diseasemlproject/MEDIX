@@ -26,9 +26,21 @@ public class MlClientService {
     @Autowired
     private RestTemplate restTemplate;
 
+    private String getNormalizedMlUrl() {
+        if (mlServiceUrl == null || mlServiceUrl.isBlank()) return "http://localhost:8000";
+        String url = mlServiceUrl.trim();
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "http://" + url;
+        }
+        if (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url;
+    }
+
     @SuppressWarnings("unchecked")
     public PredictionResponseDTO predictTabular(String diseaseCode, Map<String, Object> features) {
-        String endpoint = mlServiceUrl + "/predict/" + diseaseCode;
+        String endpoint = getNormalizedMlUrl() + "/predict/" + diseaseCode;
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -53,7 +65,7 @@ public class MlClientService {
 
     @SuppressWarnings("unchecked")
     public PredictionResponseDTO predictImage(String diseaseCode, MultipartFile file) {
-        String endpoint = mlServiceUrl + "/predict-image/" + diseaseCode;
+        String endpoint = getNormalizedMlUrl() + "/predict-image/" + diseaseCode;
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
