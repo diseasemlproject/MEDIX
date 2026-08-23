@@ -157,7 +157,7 @@ export const HistoryPage: React.FC = () => {
           </div>
 
           {/* Search & Filter Bar */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
             <div className="relative w-full sm:w-80">
               <input
                 type="text"
@@ -169,15 +169,15 @@ export const HistoryPage: React.FC = () => {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-start sm:justify-end">
+              <span className="text-xs font-bold text-slate-400 flex items-center gap-1 mr-1">
                 <Filter className="w-3 h-3" /> Risk:
               </span>
               {['ALL', 'HIGH', 'MODERATE', 'LOW'].map((risk) => (
                 <button
                   key={risk}
                   onClick={() => setSelectedRiskFilter(risk)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
                     selectedRiskFilter === risk
                       ? 'bg-cyan-600 text-white'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'

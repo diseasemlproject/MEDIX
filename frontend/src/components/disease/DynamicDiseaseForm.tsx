@@ -172,14 +172,14 @@ export const DynamicDiseaseForm: React.FC<DynamicDiseaseFormProps> = ({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-8 shadow-xl">
       {/* Demo Preset Selector Bar */}
       {presets.length > 0 && (
-        <div className="mb-8 p-4 rounded-2xl bg-cyan-50/60 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/80">
+        <div className="mb-6 sm:mb-8 p-3 sm:p-4 rounded-2xl bg-cyan-50/60 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/80">
           <div className="flex items-center gap-2 mb-2.5">
             <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
             <span className="text-xs font-bold uppercase tracking-wider text-cyan-900 dark:text-cyan-200">
-              Demo Presets (For Live Presentation & Viva Evaluation)
+              Sample Patient Presets
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -188,14 +188,14 @@ export const DynamicDiseaseForm: React.FC<DynamicDiseaseFormProps> = ({
                 key={p.name}
                 type="button"
                 onClick={() => handleApplyPreset(p)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
                   activePreset === p.name
                     ? 'bg-cyan-600 text-white shadow-sm'
                     : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-cyan-400'
                 }`}
               >
                 <span>{p.name}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${p.expectedRisk === 'HIGH' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}`}>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${p.expectedRisk === 'HIGH' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'}`}>
                   {p.expectedRisk}
                 </span>
               </button>
@@ -206,7 +206,7 @@ export const DynamicDiseaseForm: React.FC<DynamicDiseaseFormProps> = ({
 
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
         {/* Dynamic Form Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           {disease.fields.map((field) => (
             <div key={field.fieldName} className="space-y-1.5">
               <div className="flex items-center justify-between">
