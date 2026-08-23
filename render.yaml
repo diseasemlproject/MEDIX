@@ -14,12 +14,11 @@ services:
   # 2. Spring Boot 3 Java Backend
   - type: web
     name: medipredx-backend
-    env: java
+    env: docker
     region: oregon
     plan: free
     rootDir: backend
-    buildCommand: "./mvnw clean package -DskipTests"
-    startCommand: "java -jar target/*.jar"
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/diseases
     autoDeploy: true
     envVars:
