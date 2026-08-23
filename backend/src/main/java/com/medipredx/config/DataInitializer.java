@@ -46,6 +46,9 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired(required = false)
+    private com.medipredx.repository.mongo.MongoUserRepository mongoUserRepository;
+
     @Override
     @Transactional
     public void run(String... args) {
@@ -94,6 +97,20 @@ public class DataInitializer implements CommandLineRunner {
         demoProfile.setBloodGroup("A+");
         demoProfile.setBio("Health enthusiast and regular preventive screening participant.");
         patientProfileRepository.save(demoProfile);
+
+        // Sync to MongoDB
+        if (mongoUserRepository != null) {
+            try {
+                mongoUserRepository.save(new com.medipredx.entity.mongo.UserDocument(
+                        savedAdmin.getEmail(), savedAdmin.getPassword(), savedAdmin.getFullName(),
+                        savedAdmin.getDateOfBirth(), savedAdmin.getGender(), Set.of("ROLE_USER", "ROLE_ADMIN")
+                ));
+                mongoUserRepository.save(new com.medipredx.entity.mongo.UserDocument(
+                        savedDemo.getEmail(), savedDemo.getPassword(), savedDemo.getFullName(),
+                        savedDemo.getDateOfBirth(), savedDemo.getGender(), Set.of("ROLE_USER")
+                ));
+            } catch (Exception ignored) {}
+        }
     }
 
     private void seedDiseasesAndFields() {

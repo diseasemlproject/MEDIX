@@ -4,6 +4,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:postgres}
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/medipredx}
+      auto-index-creation: true
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:

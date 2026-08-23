@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { Activity, Lock, Mail, Eye, EyeOff, Sparkles, Loader2, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Activity, Lock, Mail, Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 
@@ -13,7 +13,7 @@ export const LoginPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm();
+  const { register, handleSubmit, formState: { errors } } = useForm();
 
   const from = (location.state as any)?.from?.pathname || '/dashboard';
 
@@ -42,16 +42,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleFillDemo = (type: 'demo' | 'admin') => {
-    if (type === 'admin') {
-      setValue('email', 'admin@medipredx.com');
-      setValue('password', 'Admin@1234');
-    } else {
-      setValue('email', 'demo@medipredx.com');
-      setValue('password', 'Demo@1234');
-    }
-  };
-
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 relative overflow-hidden">
       {/* Background glow */}
@@ -71,30 +61,6 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Access your secure health risk analytics & prediction dashboard
           </p>
-        </div>
-
-        {/* Quick Demo Fill Buttons for Viva */}
-        <div className="p-3.5 rounded-2xl bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-800 text-center space-y-2">
-          <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-cyan-900 dark:text-cyan-200">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-            <span>Quick Login Presets (For Presentation)</span>
-          </div>
-          <div className="flex justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleFillDemo('demo')}
-              className="px-3 py-1 bg-white dark:bg-slate-800 text-cyan-700 dark:text-cyan-300 rounded-lg text-xs font-semibold border border-cyan-200 dark:border-cyan-800 hover:bg-cyan-100 dark:hover:bg-cyan-900/50 transition-colors"
-            >
-              Demo Patient (demo@medipredx.com)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleFillDemo('admin')}
-              className="px-3 py-1 bg-white dark:bg-slate-800 text-purple-700 dark:text-purple-300 rounded-lg text-xs font-semibold border border-purple-200 dark:border-purple-800 hover:bg-purple-100 transition-colors"
-            >
-              Admin Doctor (admin@medipredx.com)
-            </button>
-          </div>
         </div>
 
         {/* Form Box */}

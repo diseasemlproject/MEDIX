@@ -53,6 +53,9 @@ public class AuthService {
     @Autowired
     private AuditLogService auditLogService;
 
+    @Autowired(required = false)
+    private com.medipredx.repository.mongo.MongoUserRepository mongoUserRepository;
+
     @Value("${medipredx.jwt.refresh-expiration-ms:604800000}")
     private Long refreshTokenDurationMs;
 
@@ -76,6 +79,21 @@ public class AuthService {
         user.getRoles().add(userRole);
 
         User savedUser = userRepository.save(user);
+
+        // Sync user credentials to MongoDB
+        if (mongoUserRepository != null) {
+            try {
+                com.medipredx.entity.mongo.UserDocument doc = new com.medipredx.entity.mongo.UserDocument(
+                        savedUser.getEmail(),
+                        savedUser.getPassword(),
+                        savedUser.getFullName(),
+                        savedUser.getDateOfBirth(),
+                        savedUser.getGender(),
+                        savedUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet())
+                );
+                mongoUserRepository.save(doc);
+            } catch (Exception ignored) {}
+        }
 
         // Create initial patient profile
         PatientProfile profile = new PatientProfile(savedUser);
@@ -177,6 +195,18 @@ public class AuthService {
 
         user.setPassword(passwordEncoder.encode(req.getNewPassword()));
         userRepository.save(user);
+
+        // Sync to MongoDB
+        if (mongoUserRepository != null) {
+            try {
+                mongoUserRepository.findByEmail(user.getEmail()).ifPresent(doc -> {
+                    doc.setPassword(user.getPassword());
+                    doc.setUpdatedAt(java.time.LocalDateTime.now());
+                    mongoUserRepository.save(doc);
+                });
+            } catch (Exception ignored) {}
+        }
+
         auditLogService.log(user.getId(), user.getEmail(), "CHANGE_PASSWORD", "Password changed successfully", ip, "SUCCESS");
     }
 
