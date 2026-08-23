@@ -2,6 +2,39 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { PredictionDetail, PredictionResponse } from '../types';
 
+export const inferClinicalUnit = (fieldName: string = '', existingUnit?: string): string => {
+  if (existingUnit && existingUnit.trim() && existingUnit !== '—' && existingUnit !== 'null') {
+    return existingUnit;
+  }
+  const lower = fieldName.toLowerCase().trim();
+  if (lower.includes('age')) return 'years';
+  if (lower.includes('height')) return 'cm';
+  if (lower.includes('weight')) return 'kg';
+  if (lower.includes('bmi')) return 'kg/m²';
+  if (lower.includes('systolic') || lower.includes('diastolic') || lower.includes('bp') || lower.includes('pressure')) return 'mmHg';
+  if (lower.includes('heart_rate') || lower.includes('pulse') || lower.includes('thalach') || lower.includes('resting_heart')) return 'bpm';
+  if (lower.includes('glucose') || lower.includes('fbs') || lower.includes('sugar') || lower.includes('cholesterol') || lower.includes('ldl') || lower.includes('hdl') || lower.includes('triglyceride') || lower.includes('creatinine') || lower.includes('bilirubin') || lower.includes('calcium') || lower.includes('uric_acid')) return 'mg/dL';
+  if (lower.includes('psa')) return 'ng/mL';
+  if (lower.includes('hemoglobin') || lower.includes('hb') || lower.includes('albumin') || lower.includes('protein')) return 'g/dL';
+  if (lower.includes('platelet') || lower.includes('wbc') || lower.includes('rbc')) return '/µL';
+  if (lower.includes('alt') || lower.includes('ast') || lower.includes('sgpt') || lower.includes('sgot') || lower.includes('alp') || lower.includes('ggt') || lower.includes('amylase') || lower.includes('lipase') || lower.includes('alkaline')) return 'U/L';
+  if (lower.includes('hba1c') || lower.includes('ejection_fraction') || lower.includes('pct') || lower.includes('percent') || lower.includes('oxygen') || lower.includes('spo2') || lower.includes('hematocrit')) return '%';
+  if (lower.includes('temp')) return '°C';
+  if (lower.includes('fev1') || lower.includes('fvc')) return 'Liters (L)';
+  if (lower.includes('mmse') || lower.includes('moca')) return 'Score (/30)';
+  if (lower.includes('adl')) return 'Score (/10)';
+  if (lower.includes('sleep')) return 'hours/night';
+  if (lower.includes('falls')) return 'falls';
+  if (lower.includes('parasite') || lower.includes('parasitemia')) return 'parasites/µL';
+  if (lower.includes('radius') || lower.includes('diameter') || lower.includes('perimeter')) return 'mm';
+  if (lower.includes('area')) return 'mm²';
+  if (lower.includes('t_score')) return 'T-Score (SD)';
+  if (lower.includes('fo_hz') || lower.includes('f0') || lower.includes('frequency')) return 'Hz';
+  if (lower.includes('hnr')) return 'dB';
+  if (lower.includes('inr')) return 'Ratio';
+  return 'Standard Scale';
+};
+
 export const exportPredictionToPdf = (pred: PredictionDetail | PredictionResponse, patientName: string = 'User') => {
   const doc = new jsPDF();
 
@@ -20,8 +53,8 @@ export const exportPredictionToPdf = (pred: PredictionDetail | PredictionRespons
 
   const dateStr = (pred as any).createdAt || (pred as any).assessmentDate || new Date().toISOString();
   const rawId = (pred as any).predictionId || (pred as any).id || 1;
-  doc.text(`Assessment ID: #MPX-${String(rawId).padStart(6, '0')}`, 150, 14);
-  doc.text(`Date: ${new Date(dateStr).toLocaleDateString()}`, 150, 20);
+  doc.text(`Assessment ID: #MPX-${String(rawId).padStart(6, '0')}`, 145, 14);
+  doc.text(`Date: ${new Date(dateStr).toLocaleDateString()}`, 145, 20);
 
   // Patient & Assessment Box
   doc.setTextColor(30, 41, 59);
@@ -31,7 +64,7 @@ export const exportPredictionToPdf = (pred: PredictionDetail | PredictionRespons
 
   autoTable(doc, {
     startY: 42,
-    head: [['Patient Name', 'Disease Category', 'Assessment Module', 'AI Model']],
+    head: [['Patient Name', 'Disease Category', 'Assessment Module', 'AI Model Architecture']],
     body: [[
       patientName,
       pred.category || 'Clinical Assessment',
@@ -75,19 +108,52 @@ export const exportPredictionToPdf = (pred: PredictionDetail | PredictionRespons
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(14, 116, 144);
-    doc.text('KEY CONTRIBUTING FACTORS & AI EXPLAINABILITY', 14, currentY);
+    doc.text('KEY CONTRIBUTING FACTORS & AI EXPLAINABILITY (WITH UNITS)', 14, currentY);
 
     autoTable(doc, {
       startY: currentY + 4,
-      head: [['Clinical Factor', 'Observed Value', 'Reference Range', 'Impact / Rationale']],
-      body: pred.topFactors.map(f => [
-        f.featureName,
-        String(f.patientValue),
-        f.referenceRange,
-        `${f.impact}: ${f.description}`
-      ]),
+      head: [['Clinical Factor', 'Observed Value & Unit', 'Reference Range', 'Impact & Clinical Rationale']],
+      body: pred.topFactors.map(f => {
+        const unit = inferClinicalUnit(f.feature || f.featureName);
+        let valStr = String(f.patientValue);
+        if (!valStr.includes(unit) && !unit.includes('Scale') && !unit.includes('Index')) {
+          valStr = `${valStr} ${unit}`;
+        }
+        return [
+          f.featureName,
+          valStr,
+          f.referenceRange || 'Standard Threshold',
+          `${f.impact}: ${f.description}`
+        ];
+      }),
       theme: 'striped',
       headStyles: { fillColor: [14, 116, 144], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+      styles: { fontSize: 8, textColor: [30, 41, 59] },
+    });
+    currentY = (doc as any).lastAutoTable.finalY + 8;
+  }
+
+  // Recorded Inputs Table (if available on PredictionDetail)
+  const inputs = (pred as any).inputs;
+  if (inputs && Array.isArray(inputs) && inputs.length > 0) {
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(14, 116, 144);
+    doc.text('RECORDED CLINICAL PARAMETERS & MEASUREMENT UNITS', 14, currentY);
+
+    autoTable(doc, {
+      startY: currentY + 4,
+      head: [['Clinical Parameter', 'Recorded Value', 'Measurement Unit']],
+      body: inputs.map((inp: any) => {
+        const unit = inferClinicalUnit(inp.fieldName || inp.fieldLabel, inp.unit);
+        return [
+          inp.fieldLabel || inp.fieldName,
+          String(inp.fieldValue ?? '—'),
+          unit
+        ];
+      }),
+      theme: 'grid',
+      headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold', fontSize: 8 },
       styles: { fontSize: 8, textColor: [30, 41, 59] },
     });
     currentY = (doc as any).lastAutoTable.finalY + 8;
@@ -112,5 +178,6 @@ export const exportPredictionToPdf = (pred: PredictionDetail | PredictionRespons
     currentY + 11
   );
 
-  doc.save(`MEDIPRED-X_${pred.diseaseCode}_Assessment.pdf`);
+  doc.save(`MEDIPRED-X_${pred.diseaseCode}_Assessment_Report.pdf`);
 };
+

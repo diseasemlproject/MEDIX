@@ -117,17 +117,22 @@ public class PdfGeneratorUtil {
 
                 PdfPTable factorTable = new PdfPTable(4);
                 factorTable.setWidthPercentage(100);
-                factorTable.setWidths(new float[]{25, 20, 20, 35});
+                factorTable.setWidths(new float[]{28, 20, 20, 32});
 
-                addHeaderCell(factorTable, "Clinical Feature");
-                addHeaderCell(factorTable, "Observed Value");
+                addHeaderCell(factorTable, "Clinical Factor");
+                addHeaderCell(factorTable, "Observed Value & Unit");
                 addHeaderCell(factorTable, "Reference Range");
-                addHeaderCell(factorTable, "Model Impact & Explanation");
+                addHeaderCell(factorTable, "Model Impact & Clinical Rationale");
 
                 for (FactorExplanationDTO f : pred.getTopFactors()) {
+                    String unit = inferUnit(f.getFeature() != null ? f.getFeature() : f.getFeatureName(), null);
+                    String valStr = String.valueOf(f.getPatientValue());
+                    if (!valStr.contains(unit) && !unit.contains("Scale") && !unit.contains("Index")) {
+                        valStr = valStr + " " + unit;
+                    }
                     addBodyCell(factorTable, f.getFeatureName());
-                    addBodyCell(factorTable, String.valueOf(f.getPatientValue()));
-                    addBodyCell(factorTable, f.getReferenceRange());
+                    addBodyCell(factorTable, valStr);
+                    addBodyCell(factorTable, f.getReferenceRange() != null ? f.getReferenceRange() : "Standard Clinical Threshold");
                     addBodyCell(factorTable, f.getImpact() + ": " + f.getDescription());
                 }
                 document.add(factorTable);
@@ -137,21 +142,22 @@ public class PdfGeneratorUtil {
             // Input Parameters Table
             if (pred.getInputs() != null && !pred.getInputs().isEmpty()) {
                 Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, PRIMARY_COLOR);
-                document.add(new Paragraph("Recorded Clinical Input Parameters", sectionFont));
+                document.add(new Paragraph("Recorded Clinical Parameters & Measurement Units", sectionFont));
                 document.add(new Paragraph(" "));
 
                 PdfPTable inputTable = new PdfPTable(3);
                 inputTable.setWidthPercentage(100);
-                inputTable.setWidths(new float[]{40, 35, 25});
+                inputTable.setWidths(new float[]{45, 30, 25});
 
-                addHeaderCell(inputTable, "Parameter");
+                addHeaderCell(inputTable, "Clinical Parameter");
                 addHeaderCell(inputTable, "Recorded Value");
-                addHeaderCell(inputTable, "Unit");
+                addHeaderCell(inputTable, "Measurement Unit");
 
                 for (PredictionInputItemDTO inp : pred.getInputs()) {
+                    String unit = inferUnit(inp.getFieldName() != null ? inp.getFieldName() : inp.getFieldLabel(), inp.getUnit());
                     addBodyCell(inputTable, inp.getFieldLabel() != null ? inp.getFieldLabel() : inp.getFieldName());
                     addBodyCell(inputTable, inp.getFieldValue() != null ? inp.getFieldValue() : "—");
-                    addBodyCell(inputTable, inp.getUnit() != null ? inp.getUnit() : "—");
+                    addBodyCell(inputTable, unit);
                 }
                 document.add(inputTable);
                 document.add(new Paragraph(" "));
@@ -213,5 +219,40 @@ public class PdfGeneratorUtil {
         cell.setPadding(5);
         cell.setBorderColor(BORDER_COLOR);
         table.addCell(cell);
+    }
+
+    public static String inferUnit(String fieldName, String existingUnit) {
+        if (existingUnit != null && !existingUnit.isBlank() && !existingUnit.equals("—") && !existingUnit.equalsIgnoreCase("null")) {
+            return existingUnit;
+        }
+        if (fieldName == null) return "Clinical Scale";
+        String lower = fieldName.toLowerCase().trim();
+        if (lower.contains("age")) return "years";
+        if (lower.contains("height")) return "cm";
+        if (lower.contains("weight")) return "kg";
+        if (lower.contains("bmi")) return "kg/m²";
+        if (lower.contains("systolic") || lower.contains("diastolic") || lower.contains("bp") || lower.contains("pressure")) return "mmHg";
+        if (lower.contains("heart_rate") || lower.contains("pulse") || lower.contains("thalach") || lower.contains("resting_heart")) return "bpm";
+        if (lower.contains("fasting_glucose") || lower.contains("glucose") || lower.contains("fbs") || lower.contains("sugar")) return "mg/dL";
+        if (lower.contains("cholesterol") || lower.contains("ldl") || lower.contains("hdl") || lower.contains("triglyceride") || lower.contains("creatinine") || lower.contains("bilirubin") || lower.contains("calcium") || lower.contains("uric_acid")) return "mg/dL";
+        if (lower.contains("psa")) return "ng/mL";
+        if (lower.contains("hemoglobin") || lower.contains("hb") || lower.contains("albumin") || lower.contains("protein")) return "g/dL";
+        if (lower.contains("platelet") || lower.contains("wbc") || lower.contains("rbc")) return "/µL";
+        if (lower.contains("alt") || lower.contains("ast") || lower.contains("sgpt") || lower.contains("sgot") || lower.contains("alp") || lower.contains("ggt") || lower.contains("amylase") || lower.contains("lipase") || lower.contains("cpk") || lower.contains("alkaline")) return "U/L";
+        if (lower.contains("hba1c") || lower.contains("ejection_fraction") || lower.contains("pct") || lower.contains("percent") || lower.contains("oxygen") || lower.contains("spo2") || lower.contains("hematocrit")) return "%";
+        if (lower.contains("temp")) return "°C";
+        if (lower.contains("fev1") || lower.contains("fvc")) return "Liters (L)";
+        if (lower.contains("mmse") || lower.contains("moca")) return "Score (/30)";
+        if (lower.contains("adl")) return "Score (/10)";
+        if (lower.contains("sleep")) return "hours/night";
+        if (lower.contains("falls")) return "falls";
+        if (lower.contains("parasite") || lower.contains("parasitemia")) return "parasites/µL";
+        if (lower.contains("radius") || lower.contains("diameter") || lower.contains("perimeter")) return "mm";
+        if (lower.contains("area")) return "mm²";
+        if (lower.contains("t_score")) return "T-Score (SD)";
+        if (lower.contains("fo_hz") || lower.contains("f0") || lower.contains("frequency")) return "Hz";
+        if (lower.contains("hnr")) return "dB";
+        if (lower.contains("inr")) return "Ratio";
+        return "Standard Rating / Grade";
     }
 }
