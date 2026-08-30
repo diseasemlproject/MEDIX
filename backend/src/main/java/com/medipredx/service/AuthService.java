@@ -66,6 +66,8 @@ public class AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest req, String ip) {
         String cleanEmail = req.getEmail().toLowerCase().trim();
+        ensureUserRestored(cleanEmail);
+
         if (userRepository.existsByEmail(cleanEmail) || (mongoUserRepository != null && mongoUserRepository.existsByEmail(cleanEmail))) {
             auditLogService.log(null, cleanEmail, "USER_REGISTER", "Registration failed: Email already registered", ip, "FAILED");
             throw new BadRequestException("An account with this email address already exists. Please sign in or use a different email.");
@@ -130,6 +132,8 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest req, String ip) {
         String cleanEmail = req.getEmail().toLowerCase().trim();
+        ensureUserRestored(cleanEmail);
+
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(cleanEmail, req.getPassword())
         );
@@ -242,6 +246,36 @@ public class AuthService {
         }
 
         auditLogService.log(user.getId(), user.getEmail(), "CHANGE_PASSWORD", "Password changed successfully", ip, "SUCCESS");
+    }
+
+    private void ensureUserRestored(String email) {
+        String cleanEmail = email != null ? email.toLowerCase().trim() : "";
+        if (cleanEmail.isEmpty()) return;
+        if (!userRepository.existsByEmail(cleanEmail) && mongoUserRepository != null) {
+            try {
+                mongoUserRepository.findByEmail(cleanEmail).ifPresent(doc -> {
+                    User restored = new User();
+                    restored.setEmail(cleanEmail);
+                    restored.setPassword(doc.getPassword());
+                    restored.setFullName(doc.getFullName() != null ? doc.getFullName() : "User");
+                    restored.setDateOfBirth(doc.getDateOfBirth());
+                    restored.setGender(doc.getGender());
+                    restored.setActive(true);
+
+                    Role userRole = roleRepository.findByName("ROLE_USER").orElseGet(() -> roleRepository.save(new Role("ROLE_USER")));
+                    Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElseGet(() -> roleRepository.save(new Role("ROLE_ADMIN")));
+
+                    if (doc.getRoles() != null && doc.getRoles().contains("ROLE_ADMIN")) {
+                        restored.setRoles(Set.of(userRole, adminRole));
+                    } else {
+                        restored.setRoles(Set.of(userRole));
+                    }
+
+                    User saved = userRepository.save(restored);
+                    patientProfileRepository.save(new PatientProfile(saved));
+                });
+            } catch (Exception ignored) {}
+        }
     }
 
     private RefreshToken createRefreshToken(User user) {

@@ -61,6 +61,45 @@ public class DataInitializer implements CommandLineRunner {
             seedSamplePredictions();
             logger.info("MEDIPRED-X Database initialization completed successfully!");
         }
+        // Always restore registered persistent users from MongoDB Atlas on wake-up / startup
+        restoreUsersFromMongo();
+    }
+
+    private void restoreUsersFromMongo() {
+        if (mongoUserRepository == null) return;
+        try {
+            List<com.medipredx.entity.mongo.UserDocument> mongoUsers = mongoUserRepository.findAll();
+            Role userRole = roleRepository.findByName("ROLE_USER").orElse(null);
+            Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElse(null);
+
+            for (com.medipredx.entity.mongo.UserDocument doc : mongoUsers) {
+                if (doc.getEmail() == null || doc.getEmail().isBlank()) continue;
+                String cleanEmail = doc.getEmail().toLowerCase().trim();
+                if (!userRepository.existsByEmail(cleanEmail)) {
+                    User u = new User();
+                    u.setEmail(cleanEmail);
+                    u.setPassword(doc.getPassword()); // Preserves BCrypt hash from Mongo
+                    u.setFullName(doc.getFullName() != null ? doc.getFullName() : "User");
+                    u.setDateOfBirth(doc.getDateOfBirth());
+                    u.setGender(doc.getGender());
+                    u.setActive(true);
+
+                    if (doc.getRoles() != null && doc.getRoles().contains("ROLE_ADMIN")) {
+                        if (userRole != null && adminRole != null) {
+                            u.setRoles(Set.of(userRole, adminRole));
+                        }
+                    } else if (userRole != null) {
+                        u.setRoles(Set.of(userRole));
+                    }
+
+                    User saved = userRepository.save(u);
+                    patientProfileRepository.save(new PatientProfile(saved));
+                    logger.info("Successfully restored registered user from MongoDB Atlas: {}", cleanEmail);
+                }
+            }
+        } catch (Exception e) {
+            logger.warn("Could not sync users from MongoDB on startup: {}", e.getMessage());
+        }
     }
 
     private void seedRoles() {
