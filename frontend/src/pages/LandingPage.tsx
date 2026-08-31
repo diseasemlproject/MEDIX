@@ -133,9 +133,9 @@ export const LandingPage: React.FC = () => {
               </div>
 
               <h1 className="text-4xl sm:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.15]">
-                Intelligent Health Risk Assessment,{' '}
+                Machine Learning – Based{' '}
                 <span className="bg-gradient-to-r from-cyan-600 via-teal-500 to-cyan-500 bg-clip-text text-transparent">
-                  Powered by AI
+                  Multi Disease Prediction System
                 </span>
               </h1>
 

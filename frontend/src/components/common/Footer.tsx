@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
               </span>
             </Link>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              Intelligent Health Risk Assessment, Powered by AI. One unified platform providing multi-disease predictive screening and clinical risk stratification.
+              Machine Learning – Based Multi Disease Prediction System. One unified platform providing multi-disease predictive screening and clinical risk stratification.
             </p>
           </div>
 
@@ -60,7 +60,7 @@ export const Footer: React.FC = () => {
             </div>
             <div className="flex items-center gap-2 text-xs text-cyan-600 dark:text-cyan-400">
               <Cpu className="w-4 h-4" />
-              <span>20 Calibrated Scikit-Learn / CV Models</span>
+              <span>Models20 Calibrated Scikit-Learn / CV </span>
             </div>
           </div>
         </div>

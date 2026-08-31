@@ -15,7 +15,7 @@ export const AboutPage: React.FC = () => {
             About MEDIPRED-X
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Intelligent Health Risk Assessment, Powered by AI
+            Machine Learning – Based Multi Disease Prediction System
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             A comprehensive, full-stack multi-disease clinical risk stratification web platform built for high reliability, explainability, and multi-system medical screening.
