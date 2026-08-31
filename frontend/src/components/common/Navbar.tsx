@@ -57,7 +57,7 @@ export const Navbar: React.FC = () => {
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
-              MEDIPRED<span className="text-cyan-600 dark:text-cyan-400">-X</span>
+              MEDI<span className="text-cyan-600 dark:text-cyan-400">-X</span>
             </span>
             <span className="text-[9px] sm:text-[10px] font-bold tracking-widest uppercase bg-cyan-100 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-200 dark:border-cyan-800">
               AI 2.0
