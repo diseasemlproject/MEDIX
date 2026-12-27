@@ -68,7 +68,14 @@ public class AuthService {
         String cleanEmail = req.getEmail().toLowerCase().trim();
         ensureUserRestored(cleanEmail);
 
-        if (userRepository.existsByEmail(cleanEmail) || (mongoUserRepository != null && mongoUserRepository.existsByEmail(cleanEmail))) {
+        boolean existsInMongo = false;
+        if (mongoUserRepository != null) {
+            try {
+                existsInMongo = mongoUserRepository.existsByEmail(cleanEmail);
+            } catch (Exception ignored) {}
+        }
+
+        if (userRepository.existsByEmail(cleanEmail) || existsInMongo) {
             auditLogService.log(null, cleanEmail, "USER_REGISTER", "Registration failed: Email already registered", ip, "FAILED");
             throw new BadRequestException("An account with this email address already exists. Please sign in or use a different email.");
         }
